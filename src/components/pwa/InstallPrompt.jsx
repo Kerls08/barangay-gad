@@ -1,46 +1,56 @@
 import React, { useState, useEffect } from 'react'
 import { useLanguage } from '../../context/LanguageContext'
 import { Download, X, Smartphone } from 'lucide-react'
+import {
+  getDeferredInstallPrompt,
+  isRunningStandalone,
+  safeLocalStorageGet,
+  safeLocalStorageSet,
+  subscribeInstallPrompt,
+  triggerInstallPrompt,
+} from '../../utils/pwa'
 
 export const InstallPrompt = () => {
   const { t } = useLanguage()
-  const [deferredPrompt, setDeferredPrompt] = useState(null)
-  const [showPrompt, setShowPrompt] = useState(false)
+  const [canInstall, setCanInstall] = useState(() => Boolean(getDeferredInstallPrompt()))
+  const [dismissed, setDismissed] = useState(() => safeLocalStorageGet('pwa_prompt_dismissed') === 'true')
+  const [standalone, setStandalone] = useState(() => isRunningStandalone())
 
   useEffect(() => {
-    const handleBeforeInstall = (e) => {
-      e.preventDefault()
-      setDeferredPrompt(e)
-      // Check if user previously dismissed
-      const dismissed = localStorage.getItem('pwa_prompt_dismissed')
-      if (!dismissed) {
-        setShowPrompt(true)
-      }
+    const unsubscribe = subscribeInstallPrompt((promptEvent) => {
+      setCanInstall(Boolean(promptEvent))
+    })
+
+    const mediaQuery = window.matchMedia?.('(display-mode: standalone)')
+    const handleDisplayModeChange = () => {
+      setStandalone(isRunningStandalone())
     }
 
-    window.addEventListener('beforeinstallprompt', handleBeforeInstall)
+    if (mediaQuery?.addEventListener) {
+      mediaQuery.addEventListener('change', handleDisplayModeChange)
+    }
 
     return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstall)
+      unsubscribe()
+      if (mediaQuery?.removeEventListener) {
+        mediaQuery.removeEventListener('change', handleDisplayModeChange)
+      }
     }
   }, [])
 
   const handleInstall = async () => {
-    if (!deferredPrompt) return
-    deferredPrompt.prompt()
-    const { outcome } = await deferredPrompt.userChoice
+    const { outcome } = await triggerInstallPrompt()
     if (outcome === 'accepted') {
-      setShowPrompt(false)
+      setCanInstall(false)
     }
-    setDeferredPrompt(null)
   }
 
   const handleDismiss = () => {
-    setShowPrompt(false)
-    localStorage.setItem('pwa_prompt_dismissed', 'true')
+    setDismissed(true)
+    safeLocalStorageSet('pwa_prompt_dismissed', 'true')
   }
 
-  if (!showPrompt) return null
+  if (standalone || dismissed || !canInstall) return null
 
   return (
     <div className="pwa-banner" role="region" aria-label="Install App">

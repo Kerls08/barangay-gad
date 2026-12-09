@@ -28,7 +28,12 @@ export const ServiceCard = ({ service }) => {
         onClick={() => setIsExpanded(prev => !prev)}
         role="button"
         tabIndex={0}
-        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setIsExpanded(prev => !prev)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            setIsExpanded(prev => !prev)
+          }
+        }}
       >
         <div className="service-main-info">
           <span className={`service-badge badge-${service.badgeColor}`}>

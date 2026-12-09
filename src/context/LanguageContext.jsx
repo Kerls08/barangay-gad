@@ -1,5 +1,6 @@
 import React, { createContext, useState, useEffect } from 'react'
 import { translations } from '../data/locales'
+import { safeLocalStorageGet, safeLocalStorageSet } from '../utils/pwa'
 export { useLanguage } from './useLanguage'
 
 export const LanguageContext = createContext()
@@ -7,11 +8,11 @@ export const LanguageContext = createContext()
 export const LanguageProvider = ({ children }) => {
   // Load saved preference or default to English
   const [language, setLanguage] = useState(() => {
-    return localStorage.getItem('balubal_gad_lang') || 'en'
+    return safeLocalStorageGet('balubal_gad_lang', 'en') || 'en'
   })
 
   useEffect(() => {
-    localStorage.setItem('balubal_gad_lang', language)
+    safeLocalStorageSet('balubal_gad_lang', language)
   }, [language])
 
   const toggleLanguage = () => {

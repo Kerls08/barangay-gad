@@ -8,19 +8,11 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       devOptions: {
-        enabled: true
+        enabled: false
       },
-      includeAssets: [
-        'favicon.png',
-        'apple-touch-icon.png',
-        'balubal-gad-seal.png',
-        'balubal-gad-seal.jpg',
-        'icons/icon-192.png',
-        'icons/icon-512.png',
-        'icons/icon-maskable-512.png',
-        'manifest.webmanifest'
-      ],
+      includeManifestIcons: false,
       manifest: {
+        id: '/',
         name: 'Barangay Balubal GAD & VAWC Portal',
         short_name: 'Balubal GAD',
         description: 'Gender and Development (GAD) & VAWC Public Service Portal for Barangay Balubal, Cagayan de Oro City.',
@@ -52,7 +44,12 @@ export default defineConfig({
         ]
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,jpg,svg,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,jpg,jpeg,svg,woff,woff2}'],
+        cleanupOutdatedCaches: true,
+        clientsClaim: true,
+        skipWaiting: true,
+        navigateFallback: 'index.html',
+        ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^v$/],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -62,6 +59,9 @@ export default defineConfig({
               expiration: {
                 maxEntries: 10,
                 maxAgeSeconds: 60 * 60 * 24 * 365
+              },
+              cacheableResponse: {
+                statuses: [0, 200]
               }
             }
           },

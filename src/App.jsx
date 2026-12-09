@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import { LanguageProvider } from './context/LanguageContext'
 import { Header } from './components/layout/Header'
 import { BottomNav } from './components/layout/BottomNav'
@@ -16,11 +16,24 @@ function MainApp() {
   const [activeTab, setActiveTab] = useState('home')
   const [isDiscreet, setIsDiscreet] = useState(false)
   const [toastMessage, setToastMessage] = useState('')
+  const toastTimerRef = useRef(null)
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current)
+      }
+    }
+  }, [])
 
   const showToast = (msg) => {
     setToastMessage(msg)
-    setTimeout(() => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current)
+    }
+    toastTimerRef.current = setTimeout(() => {
       setToastMessage('')
+      toastTimerRef.current = null
     }, 2800)
   }
 
@@ -43,7 +56,7 @@ function MainApp() {
       />
 
       {/* Persistent Floating Quick Exit Button */}
-      <QuickExitButton />
+      <QuickExitButton onOfflineExit={() => setIsDiscreet(true)} />
 
       {/* Main Content Area */}
       <main className="main-content" id="main-content">

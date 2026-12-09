@@ -1,29 +1,79 @@
-import React, { useState } from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import { useLanguage } from '../../context/LanguageContext'
 import { Phone, Copy, Check, Clock } from 'lucide-react'
+
+function copyTextFallback(text) {
+  const textarea = document.createElement('textarea')
+  textarea.value = text
+  textarea.setAttribute('readonly', '')
+  textarea.style.position = 'fixed'
+  textarea.style.top = '-9999px'
+  textarea.style.left = '-9999px'
+  document.body.appendChild(textarea)
+  textarea.select()
+  let ok = false
+  try {
+    ok = document.execCommand('copy')
+  } catch {
+    ok = false
+  }
+  document.body.removeChild(textarea)
+  return ok
+}
 
 export const HotlineCard = ({ hotline, onShowToast }) => {
   const { language, t } = useLanguage()
   const [copied, setCopied] = useState(false)
+  const copyTimerRef = useRef(null)
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current)
+      }
+    }
+  }, [])
 
   const isCeb = language === 'ceb'
   const name = isCeb ? hotline.nameCeb : hotline.nameEn
   const desc = isCeb ? hotline.descCeb : hotline.descEn
   const badgeText = isCeb ? hotline.badgeCeb : hotline.badgeEn
 
-  const handleCopy = (number) => {
-    navigator.clipboard.writeText(number).then(() => {
-      setCopied(true)
-      onShowToast(t('numberCopied'))
-      setTimeout(() => setCopied(false), 2500)
-    }).catch(() => {
-      onShowToast('Could not copy number')
-    })
+  const markCopied = () => {
+    setCopied(true)
+    onShowToast(t('numberCopied'))
+    if (copyTimerRef.current) {
+      clearTimeout(copyTimerRef.current)
+    }
+    copyTimerRef.current = setTimeout(() => {
+      setCopied(false)
+      copyTimerRef.current = null
+    }, 2500)
   }
 
-  // Clean phone string for tel: protocol
-  const targetNumber = hotline.mobilePhone || hotline.phone
-  const telHref = `tel:${targetNumber.replace(/[^\d+]/g, '')}`
+  const handleCopy = async (number) => {
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(number)
+        markCopied()
+        return
+      }
+    } catch {
+      // Fall back to execCommand below
+    }
+
+    if (copyTextFallback(number)) {
+      markCopied()
+    } else {
+      onShowToast('Could not copy number')
+    }
+  }
+
+  // Clean phone strings for tel: protocol so each call button dials the exact number displayed
+  const primaryTelHref = `tel:${hotline.phone.replace(/[^\d+]/g, '')}`
+  const mobileTelHref = hotline.mobilePhone
+    ? `tel:${hotline.mobilePhone.replace(/[^\d+]/g, '')}`
+    : null
 
   return (
     <article className={`hotline-card ${hotline.highlight ? 'highlight' : ''}`}>
@@ -75,7 +125,16 @@ export const HotlineCard = ({ hotline, onShowToast }) => {
         {/* Mobile Alternate if available */}
         {hotline.mobilePhone && (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.78rem', color: '#475569', padding: '0 4px' }}>
-            <span>Mobile: <strong>{hotline.mobilePhone}</strong></span>
+            <span>
+              Mobile:{' '}
+              <a
+                href={mobileTelHref}
+                style={{ color: '#0f172a', fontWeight: '700', textDecoration: 'underline' }}
+                aria-label={`Call ${name} mobile at ${hotline.mobilePhone}`}
+              >
+                {hotline.mobilePhone}
+              </a>
+            </span>
             <button
               type="button"
               onClick={() => handleCopy(hotline.mobilePhone)}
@@ -89,7 +148,7 @@ export const HotlineCard = ({ hotline, onShowToast }) => {
         {/* 1-Tap Call Action */}
         <div className="hotline-actions">
           <a
-            href={telHref}
+            href={primaryTelHref}
             className={`btn-dial-now ${hotline.highlight ? 'danger' : ''}`}
             aria-label={`Call ${name} immediately at ${hotline.phone}`}
           >
