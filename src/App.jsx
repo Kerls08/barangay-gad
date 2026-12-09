@@ -56,7 +56,7 @@ function MainApp() {
       />
 
       {/* Persistent Floating Quick Exit Button */}
-      <QuickExitButton onOfflineExit={() => setIsDiscreet(true)} />
+      <QuickExitButton />
 
       {/* Main Content Area */}
       <main className="main-content" id="main-content">

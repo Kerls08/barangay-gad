@@ -3,23 +3,23 @@ import { useLanguage } from '../../context/LanguageContext'
 import { LogOut } from 'lucide-react'
 import { safeSessionStorageClear } from '../../utils/pwa'
 
-export const QuickExitButton = ({ onOfflineExit }) => {
+export const QuickExitButton = () => {
   const { t } = useLanguage()
 
   const executeQuickExit = useCallback(() => {
     // 1. Clear session and any temporary entries
     safeSessionStorageClear()
 
-    // 2. When offline in an installed PWA, immediately conceal behind the local decoy screen
-    // instead of trapping the standalone app on an unreachable browser error page.
-    if (!navigator.onLine && typeof onOfflineExit === 'function') {
-      onOfflineExit()
-      return
+    // 2. Immediately scrub page title and replace current location with Google
+    // so "Back" does not return to the GAD/VAWC portal (online or offline).
+    try {
+      document.title = 'Google'
+    } catch {
+      // ignore
     }
 
-    // 3. Online: replace current location so "Back" button does not return to VAWC page
     window.location.replace('https://www.google.com')
-  }, [onOfflineExit])
+  }, [])
 
   // Keyboard shortcut listener: Escape key triggers quick exit
   useEffect(() => {
